@@ -290,3 +290,27 @@ def test_downsampling(bfile):
     # But batch(i) should be the same as batch(j*3)
     assert torch.allclose(b15a, b5b)
     assert nbb <= 3*nba
+
+
+@pytest.mark.parametrize('max_workers', [1, 4])
+def test_spikeinterface_to_binary_segments(tmp_path, max_workers):
+    from unittest.mock import Mock
+
+    samples = np.arange(1, 37, dtype=np.int16).reshape(18, 2)
+    segments = np.split(samples, [7, 9])
+    recording = Mock()
+    recording.get_total_samples.return_value = len(samples)
+    recording.get_num_segments.return_value = len(segments)
+    recording.get_sampling_frequency.return_value = 30000
+    recording.get_dtype.return_value = samples.dtype
+    recording.get_num_samples.side_effect = lambda segment_index: len(segments[segment_index])
+    recording.get_traces.side_effect = (
+        lambda start_frame, end_frame, segment_index:
+        segments[segment_index][start_frame:end_frame]
+    )
+
+    filename, *_ = io.spikeinterface_to_binary(
+        recording, tmp_path, chunksize=4, export_probe=False, max_workers=max_workers
+    )
+    actual = np.fromfile(filename, dtype=samples.dtype).reshape(-1, 2)
+    np.testing.assert_array_equal(actual, np.concatenate(segments))
