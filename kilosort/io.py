@@ -1216,21 +1216,19 @@ def spikeinterface_to_binary(recording, filepath, data_name='data.bin',
     dtype = recording.get_dtype()
     logger.info(f'dtype: {dtype}')
 
-    # Determine start/end indices for each segment
+    # Read frames within each segment and write into the concatenated file.
     indices = []
+    offset = 0
     for k in range(s):
         n = recording.get_num_samples(segment_index=k)
-        i = 0 + k*chunksize
-        while i < n:
-            j = i + chunksize if (i + chunksize) < n else n
-            indices.append((i, j, k))
-            i += chunksize
+        for i in range(0, n, chunksize):
+            j = min(i + chunksize, n)
+            indices.append((i, j, k, offset))
+        offset += n
 
-    # Copy each chunk of data to memmory mapped binary file,
-    # use multithreading to speed it up.
-    def copy_chunk(memmap, i, j, k):
+    def copy_chunk(memmap, i, j, k, offset):
         t = recording.get_traces(start_frame=i, end_frame=j, segment_index=k)
-        memmap[i:j,:] = t
+        memmap[offset + i:offset + j, :] = t
         memmap.flush()
         del(t)
 
@@ -1242,7 +1240,7 @@ def spikeinterface_to_binary(recording, filepath, data_name='data.bin',
         f'with a chunksize of {chunksize} samples...'
         )
     with ThreadPoolExecutor(max_workers=max_workers) as exe:
-        futures = [exe.submit(copy_chunk, y, i, j, k) for i, j, k in indices]
+        futures = [exe.submit(copy_chunk, y, *chunk) for chunk in indices]
         # TODO: every some-amount-of-time, check list of futures
         #       for completion
         while exe._work_queue.qsize() > 0:
