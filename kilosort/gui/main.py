@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Optional
 import torch
 from kilosort import preprocessing
 from kilosort.gui import (
@@ -515,7 +516,7 @@ class KilosortGUI(QtWidgets.QMainWindow):
     def clear_cache(self):
         self.qt_settings.clear()
 
-    def closeEvent(self, event: QtGui.QCloseEvent):
+    def closeEvent(self, event: Optional[QtGui.QCloseEvent]):
         # Make sure all threads and pop-out windows are closed as well.
         self.message_log_box.popout_window.close()
         for _, p in self.run_box.plots.items():
@@ -524,7 +525,8 @@ class KilosortGUI(QtWidgets.QMainWindow):
         if self.converter.conversion_thread is not None:
             self.converter.conversion_thread.terminate()
 
-        event.accept()
+        if event is not None:
+            event.accept()
 
 
 class Context(dict):

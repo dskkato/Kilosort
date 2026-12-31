@@ -132,6 +132,60 @@ def test_dat_extension(torch_device, data_directory):
         path.unlink()
 
 
+def test_bfile_context_manager(tmp_path):
+    """`BinaryRWFile` can be used as a context manager.
+
+    It used to define only `__enter__`, so every `with` block on it raised
+    AttributeError when leaving.
+    """
+    N, C = (100, 4)
+    data = np.arange(N * C, dtype=np.int16).reshape(N, C)
+    path = tmp_path / 'context_manager_test.dat'
+    a = np.memmap(path, mode='w+', shape=(N, C), dtype=np.int16)
+    a[:] = data[:]
+    a.flush()
+    del a
+
+    with io.BinaryRWFile(path, n_chan_bin=C) as bfile:
+        assert bfile.n_samples == N
+        assert np.array_equal(np.asarray(bfile[0:10]), data[0:10])
+
+
+def test_bfile_context_manager_closes_file_object(tmp_path):
+    """Leaving the `with` block flushes and closes a given `file_object`."""
+    class ClosableArray:
+        """Minimal array-like `file_object` that records flush and close."""
+        def __init__(self, data):
+            self.data = data
+            self.shape = data.shape
+            self.dtype = data.dtype
+            self.flushed = False
+            self.closed = False
+
+        def __getitem__(self, idx):
+            return self.data[idx]
+
+        def __setitem__(self, idx, value):
+            self.data[idx] = value
+
+        def flush(self):
+            self.flushed = True
+
+        def close(self):
+            self.closed = True
+
+    N, C = (100, 4)
+    data = np.arange(N * C, dtype=np.int16).reshape(N, C)
+    file_object = ClosableArray(np.zeros((N, C), dtype=np.int16))
+    with io.BinaryRWFile('unused', n_chan_bin=C, write=True,
+                         file_object=file_object) as bfile:
+        bfile[0:10] = data[0:10]
+
+    assert file_object.flushed
+    assert file_object.closed
+    assert np.array_equal(file_object.data[0:10], data[0:10])
+
+
 def test_tmin_tmax(torch_device, data_directory):
     N, C = (1000, 10)
     NT = 300

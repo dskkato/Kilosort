@@ -1,5 +1,6 @@
 import time
 from pathlib import Path
+from typing import Tuple
 import logging
 import warnings
 import platform
@@ -481,7 +482,8 @@ def close_logger():
 
 
 def initialize_ops(settings, probe, data_dtype, do_CAR, invert_sign,
-                   device, save_preprocessed_copy, gui_mode=False) -> dict:
+                   device, save_preprocessed_copy,
+                   gui_mode=False) -> Tuple[dict, dict]:
     """Package settings and probe information into a single `ops` dictionary."""
 
     settings = settings.copy()

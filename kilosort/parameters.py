@@ -1,3 +1,5 @@
+from typing import Any, Dict
+
 import numpy as np
 
 
@@ -16,7 +18,8 @@ import numpy as np
 #                    in GUI.
 # }
 
-MAIN_PARAMETERS = {
+# Each value follows the parameter-specification format documented above.
+MAIN_PARAMETERS: Dict[str, Dict[str, Any]] = {
     # NOTE: n_chan_bin must be specified by user when running through API
     'n_chan_bin': {  
         'gui_name': 'number of channels', 'type': int, 'min': 0, 'max': np.inf,
@@ -100,7 +103,7 @@ MAIN_PARAMETERS = {
 }
 
 
-EXTRA_PARAMETERS = {
+EXTRA_PARAMETERS: Dict[str, Dict[str, Any]] = {
     ### DATA
     'nt': {
         'gui_name': 'nt', 'type': int, 'min': 1, 'max': np.inf,
