@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Tuple, Union
+from typing import Optional, Tuple, Union
 import os, shutil
 import warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -563,8 +563,9 @@ class BinaryRWFile:
 
     def __init__(self, filename, n_chan_bin: int, fs: int = 30000, 
                  NT: int = 60000, nt: int = 61, nt0min: int = 20,
-                 device: torch.device = None, write: bool = False,
-                 dtype: str = None, tmin: float = 0.0, tmax: float = np.inf,
+                 device: Optional[torch.device] = None, write: bool = False,
+                 dtype: Optional[str] = None, tmin: float = 0.0,
+                 tmax: float = np.inf,
                  shift=None, scale=None, file_object=None, batch_downsampling=1):
         """
         Creates/Opens a BinaryFile for reading and/or writing data that acts like numpy array
@@ -643,7 +644,7 @@ class BinaryRWFile:
             assert c == n_chan_bin
             self.total_samples = n
 
-        self.imin = max(np.int64(tmin*self.fs), 0)
+        self.imin = max(np.int64(tmin*self.fs), np.int64(0))
         self.imax = self.total_samples if tmax==np.inf \
                     else min(np.int64(tmax*self.fs), self.total_samples)
         self.n_batches_raw = np.int64(np.ceil(self.n_samples / self.NT))
@@ -684,7 +685,7 @@ class BinaryRWFile:
         -------
         size: int
         """
-        return np.prod(np.array(self.shape).astype(np.int64))
+        return int(np.prod(np.array(self.shape).astype(np.int64)))
     
     @property
     def file(self):
@@ -968,9 +969,11 @@ class BinaryFileGroup:
 class BinaryFiltered(BinaryRWFile):
     def __init__(self, filename: str, n_chan_bin: int, fs: int = 30000, 
                  NT: int = 60000, nt: int = 61, nt0min: int = 20,
-                 chan_map: np.ndarray = None, hp_filter: torch.Tensor = None,
-                 whiten_mat: torch.Tensor = None, dshift: torch.Tensor = None,
-                 device: torch.device = None, do_CAR: bool = True,
+                 chan_map: Optional[np.ndarray] = None,
+                 hp_filter: Optional[torch.Tensor] = None,
+                 whiten_mat: Optional[torch.Tensor] = None,
+                 dshift: Optional[torch.Tensor] = None,
+                 device: Optional[torch.device] = None, do_CAR: bool = True,
                  artifact_threshold: float = np.inf, invert_sign: bool = False,
                  dtype=None, tmin: float = 0.0, tmax: float = np.inf,
                  shift=None, scale=None, file_object=None, batch_downsampling=1):

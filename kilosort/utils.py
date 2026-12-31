@@ -2,6 +2,8 @@ import os, sys, tempfile, shutil, pathlib, psutil
 import subprocess
 import time
 import urllib
+import urllib.error
+import urllib.request
 import importlib.util
 import logging
 import pprint

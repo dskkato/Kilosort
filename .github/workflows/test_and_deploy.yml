@@ -49,6 +49,31 @@ jobs:
       - name: Coverage
         uses: codecov/codecov-action@v4
 
+  typecheck:
+    # Gradual type checking; see mypy.ini. Only the annotated parts of the
+    # codebase are checked, so this job stays fast while annotations are added
+    # module by module.
+    name: type check (mypy)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # CPU wheels are enough for type checking and much smaller to install.
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+          pip install mypy
+
+      - name: Run mypy
+        run: mypy
+
   deploy:
     # this will run when you have tagged a commit, starting with "v*"
     # and requires that you have put your twine API key in your 
