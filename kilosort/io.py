@@ -703,6 +703,24 @@ class BinaryRWFile:
     def __enter__(self):
         return self
 
+    def __exit__(self, exc_type, exc_value, traceback):
+        """Close the underlying file object, if there is one and it can close.
+
+        Nothing to do when data is accessed through a memmap: the `file`
+        property opens a new memmap on every access, each of those is flushed
+        by `__setitem__`, and re-opening one here would truncate the file.
+        """
+        if self.file_object is None:
+            return False
+
+        flush = getattr(self.file_object, 'flush', None)
+        if callable(flush):
+            flush()
+        close = getattr(self.file_object, 'close', None)
+        if callable(close):
+            close()
+        return False
+
     def __setitem__(self, *items):
         if not self.writable:
             raise ValueError('Binary file was loaded as read-only.')
